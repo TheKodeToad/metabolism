@@ -5,9 +5,18 @@
 import pino, { type Logger } from "pino";
 import type { VersionFile } from "./schemas/format/v1/versionFile.ts";
 
-export const rootLogger = pino({
-	level: process.env.PINO_LOG_LEVEL || "info",
-});
+export const pinoLogs: string[] = [];
+
+export const rootLogger = pino(
+	{
+		level: process.env.PINO_LOG_LEVEL || "info",
+	},
+	{
+		write(msg) {
+			pinoLogs.push(msg);
+		},
+	},
+);
 
 // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest#algorithm
 export type CacheHashFunction = "sha-1" | "sha-256" | "sha-384" | "sha-512";

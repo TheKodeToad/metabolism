@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { rootLogger, type Goal, type Provider } from "#index.ts";
+import { pinoLogs, rootLogger, type Goal, type Provider } from "#index.ts";
 import { default as packageJSON } from "#project/package.json" with { type: "json" };
 import { Command, InvalidArgumentError } from "commander";
 import { mkdir } from "node:fs/promises";
@@ -85,6 +85,30 @@ async function setUpHTTP({
 	setGlobalDispatcher(agent);
 }
 
+async function uploadLogs(hook: string) {
+	const logs = pinoLogs.join("");
+	const formData = new FormData();
+	formData.append(
+		"payload_json",
+		JSON.stringify({
+			content: "Application logs",
+		}),
+	);
+	formData.append(
+		"files[0]",
+		new Blob([logs], { type: "text/plain" }),
+		"update.log",
+	);
+	try {
+		return await fetch(hook, {
+			method: "POST",
+			body: formData,
+		});
+	} catch (error) {
+		rootLogger.error(error);
+	}
+}
+
 const command = new Command("pnpm start")
 	.description("Metabolism - Prism Launcher Metadata Generator")
 	.option(
@@ -105,6 +129,7 @@ const command = new Command("pnpm start")
 	)
 	// FIXME: put this to use
 	.option("-M, --minify", "Minify JSON output", false)
+	.option("-D, --discord <webhook>", "discord gook", "")
 	.version(packageJSON.version)
 	.helpCommand(false)
 	.helpOption(false);
@@ -144,6 +169,10 @@ command
 		}
 
 		if (summary.failedGoalCount !== 0 || summary.failedProviderCount) {
+			const opts = command.optsWithGlobals();
+			if (opts.discord) {
+				await uploadLogs(opts.discord);
+			}
 			process.exit(1);
 		}
 	});
@@ -167,6 +196,10 @@ command
 		}
 
 		if (summary.failedGoalCount !== 0 || summary.failedProviderCount) {
+			const opts = command.optsWithGlobals();
+			if (opts.discord) {
+				await uploadLogs(opts.discord);
+			}
 			process.exit(1);
 		}
 	});
