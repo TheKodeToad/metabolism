@@ -129,7 +129,7 @@ const command = new Command("pnpm start")
 	)
 	// FIXME: put this to use
 	.option("-M, --minify", "Minify JSON output", false)
-	.option("-D, --discord <webhook>", "discord gook", "")
+	.option("-D, --discord <webhook>", "Log to Discord webhook", "")
 	.version(packageJSON.version)
 	.helpCommand(false)
 	.helpOption(false);
